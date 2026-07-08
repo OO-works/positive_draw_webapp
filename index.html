@@ -1,0 +1,375 @@
+from pathlib import Path
+
+path = Path("/mnt/data/encouragement_quote_webapp.html")
+html = path.read_text(encoding="utf-8")
+
+# Add styles before existing media query
+style_insert = r'''
+    .library-btn {
+      margin-top: 14px;
+      width: 100%;
+      min-height: 48px;
+      border-radius: 15px;
+      border: 1px solid rgba(247,223,160,.3);
+      background: rgba(247,223,160,.1);
+      color: var(--gold-light);
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      transition: .2s ease;
+    }
+
+    .library-btn:hover { transform: translateY(-1px); }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(10, 7, 18, .72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 120;
+    }
+
+    .modal.open { display: flex; }
+
+    .modal-panel {
+      width: min(760px, 100%);
+      max-height: 86vh;
+      overflow: hidden;
+      background: linear-gradient(180deg, #24152f, #160f25);
+      border: 1px solid rgba(247,223,160,.18);
+      border-radius: 26px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.45);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 22px 22px 16px;
+      border-bottom: 1px solid rgba(255,255,255,.08);
+    }
+
+    .modal-title {
+      margin: 0;
+      color: var(--gold-light);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+    }
+
+    .close-btn {
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255,255,255,.08);
+      color: white;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .library-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 22px;
+    }
+
+    .saved-count {
+      color: rgba(255,255,255,.64);
+      font-size: 14px;
+    }
+
+    .clear-btn {
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 999px;
+      padding: 8px 12px;
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.78);
+      cursor: pointer;
+    }
+
+    .saved-list {
+      overflow-y: auto;
+      padding: 0 22px 24px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .saved-card {
+      background: linear-gradient(180deg, #fff9e8, #f1e4b9);
+      color: var(--ink);
+      border: 2px solid var(--gold);
+      border-radius: 18px;
+      padding: 18px;
+      min-height: 190px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 14px 30px rgba(0,0,0,.18);
+    }
+
+    .saved-card-quote {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.5;
+      font-weight: 800;
+    }
+
+    .saved-card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .saved-card-category {
+      color: #8e7441;
+      font-size: 12px;
+      letter-spacing: .08em;
+    }
+
+    .saved-card-actions {
+      display: flex;
+      gap: 7px;
+    }
+
+    .mini-btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: rgba(49,33,67,.09);
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      padding: 42px 18px;
+      text-align: center;
+      color: rgba(255,255,255,.62);
+      border: 1px dashed rgba(255,255,255,.14);
+      border-radius: 18px;
+    }
+'''
+
+html = html.replace("    @media (max-width: 560px) {", style_insert + "\n    @media (max-width: 560px) {")
+html = html.replace(
+    "      .tarot-card { width: min(315px, 84vw); }\n",
+    "      .tarot-card { width: min(315px, 84vw); }\n      .saved-list { grid-template-columns: 1fr; padding: 0 16px 20px; }\n      .modal-header, .library-toolbar { padding-left: 16px; padding-right: 16px; }\n"
+)
+
+# Add library button after actions
+html = html.replace(
+    '''      <div class="actions">
+        <button class="action draw" id="drawBtn">🔮 抽一張牌</button>
+        <button class="action secondary" id="copyBtn">複製</button>
+        <button class="action secondary" id="saveBtn">♡ 收藏</button>
+      </div>
+
+      <div class="hint">你亦可以直接點擊塔羅卡翻牌。</div>''',
+    '''      <div class="actions">
+        <button class="action draw" id="drawBtn">🔮 抽一張牌</button>
+        <button class="action secondary" id="copyBtn">複製</button>
+        <button class="action secondary" id="saveBtn">♡ 收藏</button>
+      </div>
+
+      <button class="library-btn" id="libraryBtn">📚 我的收藏</button>
+      <div class="hint">你亦可以直接點擊塔羅卡翻牌。</div>'''
+)
+
+# Add modal before toast
+html = html.replace(
+    '''  <div class="toast" id="toast">已複製金句</div>''',
+    '''  <div class="modal" id="libraryModal" aria-hidden="true">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h2 class="modal-title">我的收藏</h2>
+        <button class="close-btn" id="closeLibraryBtn" aria-label="關閉">×</button>
+      </div>
+      <div class="library-toolbar">
+        <div class="saved-count" id="savedCount">已收藏 0 張</div>
+        <button class="clear-btn" id="clearAllBtn">清空全部</button>
+      </div>
+      <div class="saved-list" id="savedList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">已複製金句</div>'''
+)
+
+# Add JS elements
+html = html.replace(
+    '''    const toast = document.getElementById("toast");
+    const chips = [...document.querySelectorAll(".chip")];''',
+    '''    const toast = document.getElementById("toast");
+    const libraryBtn = document.getElementById("libraryBtn");
+    const libraryModal = document.getElementById("libraryModal");
+    const closeLibraryBtn = document.getElementById("closeLibraryBtn");
+    const clearAllBtn = document.getElementById("clearAllBtn");
+    const savedList = document.getElementById("savedList");
+    const savedCount = document.getElementById("savedCount");
+    const chips = [...document.querySelectorAll(".chip")];'''
+)
+
+# Insert helper functions before drawBtn listener
+js_insert = r'''
+    function findQuoteData(text) {
+      return quotes.find(q => q.text === text) || { text, category: "鼓勵" };
+    }
+
+    function renderLibrary() {
+      savedCount.textContent = `已收藏 ${savedQuotes.length} 張`;
+      clearAllBtn.style.display = savedQuotes.length ? "inline-block" : "none";
+
+      if (!savedQuotes.length) {
+        savedList.innerHTML = `
+          <div class="empty-state">
+            你暫時未有收藏。<br><br>
+            抽到喜歡的卡後，按「♡ 收藏」就會保存到這裡。
+          </div>
+        `;
+        return;
+      }
+
+      savedList.innerHTML = savedQuotes.map((text, index) => {
+        const item = findQuoteData(text);
+        return `
+          <article class="saved-card">
+            <p class="saved-card-quote">${item.text}</p>
+            <div class="saved-card-footer">
+              <div class="saved-card-category">✦ ${item.category}能量</div>
+              <div class="saved-card-actions">
+                <button class="mini-btn" data-copy-index="${index}">複製</button>
+                <button class="mini-btn" data-remove-index="${index}">移除</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function openLibrary() {
+      renderLibrary();
+      libraryModal.classList.add("open");
+      libraryModal.setAttribute("aria-hidden", "false");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeLibrary() {
+      libraryModal.classList.remove("open");
+      libraryModal.setAttribute("aria-hidden", "true");
+      document.body.style.overflow = "";
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        textarea.remove();
+      }
+      showToast("已複製金句");
+    }
+'''
+
+html = html.replace('    drawBtn.addEventListener("click", drawCard);', js_insert + '\n    drawBtn.addEventListener("click", drawCard);')
+
+# Simplify copy listener to use copyText
+old_copy = '''    copyBtn.addEventListener("click", async () => {
+      if (!currentQuote) {
+        showToast("請先抽一張牌");
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(currentQuote.text);
+        showToast("已複製金句");
+      } catch {
+        const textarea = document.createElement("textarea");
+        textarea.value = currentQuote.text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand("copy");
+        textarea.remove();
+        showToast("已複製金句");
+      }
+    });'''
+
+new_copy = '''    copyBtn.addEventListener("click", async () => {
+      if (!currentQuote) {
+        showToast("請先抽一張牌");
+        return;
+      }
+      await copyText(currentQuote.text);
+    });'''
+
+html = html.replace(old_copy, new_copy)
+
+# Add library event listeners before chips loop
+library_events = r'''
+    libraryBtn.addEventListener("click", openLibrary);
+    closeLibraryBtn.addEventListener("click", closeLibrary);
+
+    libraryModal.addEventListener("click", (event) => {
+      if (event.target === libraryModal) closeLibrary();
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && libraryModal.classList.contains("open")) {
+        closeLibrary();
+      }
+    });
+
+    clearAllBtn.addEventListener("click", () => {
+      if (!savedQuotes.length) return;
+      const confirmed = window.confirm("確定要清空全部收藏嗎？");
+      if (!confirmed) return;
+
+      savedQuotes = [];
+      localStorage.setItem("tarotEncouragementQuotes", JSON.stringify(savedQuotes));
+      updateSaveButton();
+      renderLibrary();
+      showToast("已清空全部收藏");
+    });
+
+    savedList.addEventListener("click", async (event) => {
+      const copyButton = event.target.closest("[data-copy-index]");
+      const removeButton = event.target.closest("[data-remove-index]");
+
+      if (copyButton) {
+        const index = Number(copyButton.dataset.copyIndex);
+        const text = savedQuotes[index];
+        if (text) await copyText(text);
+      }
+
+      if (removeButton) {
+        const index = Number(removeButton.dataset.removeIndex);
+        savedQuotes.splice(index, 1);
+        localStorage.setItem("tarotEncouragementQuotes", JSON.stringify(savedQuotes));
+        updateSaveButton();
+        renderLibrary();
+        showToast("已移除收藏");
+      }
+    });
+'''
+
+html = html.replace('    chips.forEach(chip => {', library_events + '\n    chips.forEach(chip => {')
+
+path.write_text(html, encoding="utf-8")
+print(f"Updated with collection library: {path}")
